@@ -11,20 +11,18 @@
 #include <stdint.h>
 #include "main.h"
 
-/* Maximum number of concurrent tasks supported by the scheduler */
 #define SCH_MAX_TASKS   40
 #define NO_TASK_ID      0
 
-/* Task Control Block (TCB) structure using relative delay (Delta Queue) */
+// Delta-queue task control block
 typedef struct {
-    void     (*pTask)(void);    /* Pointer to the task function */
-    uint32_t Delay;             /* Relative delay in ticks (10 ms) */
-    uint32_t Period;            /* Repeat period in ticks */
-    uint8_t  RunMe;             /* Flag indicating the task is ready to execute */
-    uint32_t TaskID;            /* Unique task identifier */
+    void     (*pTask)(void);
+    uint32_t Delay;             // relative delay in 10ms ticks
+    uint32_t Period;            // repeat period in ticks
+    uint8_t  RunMe;
+    uint32_t TaskID;
 } sTask;
 
-/* Core Scheduler APIs */
 void     SCH_Init(void);
 uint32_t SCH_Add_Task(void (*pFunc)(void), uint32_t DELAY, uint32_t PERIOD);
 uint8_t  SCH_Delete_Task(uint32_t taskID);

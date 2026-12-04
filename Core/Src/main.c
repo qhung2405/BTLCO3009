@@ -21,7 +21,13 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "scheduler.h"
+#include "software_timer.h"
+#include "button.h"
+#include "traffic_light.h"
+#include "lcd.h"
+#include "dht20.h"
+#include "global.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -57,12 +63,22 @@ static void MX_USART2_UART_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
-
+void Task_Heartbeat_LED(void);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+/* TIM2 10ms interrupt callback */
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM2) {
+        SCH_Update();
+    }
+}
 
+/* Blink debug LED every 500ms */
+void Task_Heartbeat_LED(void) {
+    HAL_GPIO_TogglePin(LED_DEBUG_GPIO_Port, LED_DEBUG_Pin);
+}
 /* USER CODE END 0 */
 
 /**
@@ -98,16 +114,31 @@ int main(void)
   MX_I2C1_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  SCH_Init();
-  HAL_TIM_Base_Start_IT(&htim2);
+  /* Init hardware modules */
+  traffic_init();
+  lcd_init();
+  dht20_init();
 
+  /* Init global state and show startup screen */
+  global_init();
+
+  /* Init scheduler and add periodic tasks (1 tick = 10ms) */
+  SCH_Init();
+  SCH_Add_Task(timerRun,           0, 1);    /* Update software timers (10ms) */
+  SCH_Add_Task(button_reading,     0, 1);    /* Read and debounce buttons (10ms) */
+  SCH_Add_Task(system_fsm_run,     0, 1);    /* Run main FSM (10ms) */
+  SCH_Add_Task(dht20_task,         0, 50);   /* Read DHT20 sensor (500ms) */
+  SCH_Add_Task(Task_Heartbeat_LED, 0, 50);   /* Heartbeat LED (500ms) */
+
+  /* Start TIM2 interrupt after setup */
+  HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  SCH_Dispatch_Tasks();
+    SCH_Dispatch_Tasks();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */

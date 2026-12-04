@@ -71,6 +71,7 @@ void lcd_init(void) {
 
 void lcd_clear(void) {
     lcd_send_cmd(0x01);
+    HAL_Delay(2);
 }
 
 void lcd_goto_xy(uint8_t row, uint8_t col) {

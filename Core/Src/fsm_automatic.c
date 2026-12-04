@@ -28,9 +28,21 @@ static void fsm_automatic_update_lcd(void) {
     float temp = dht20_get_temperature();
     float humi = dht20_get_humidity();
 
+    /* Format as integer tenths to avoid requiring -u _printf_float in newlib-nano */
+    int temp_x10 = (int)(temp * 10.0f + ((temp >= 0.0f) ? 0.5f : -0.5f));
+    int temp_int = temp_x10 / 10;
+    int temp_dec = (temp_x10 < 0) ? -(temp_x10 % 10) : (temp_x10 % 10);
+
+    int humi_x10 = (int)(humi * 10.0f + 0.5f);
+    if (humi_x10 < 0) {
+        humi_x10 = 0;
+    }
+    int humi_int = humi_x10 / 10;
+    int humi_dec = humi_x10 % 10;
+
     if (env_detail_view == 1) {
-        snprintf(row0, sizeof(row0), "TEMP: %4.1f C", temp);
-        snprintf(row1, sizeof(row1), "HUMI: %4.1f %%RH", humi);
+        snprintf(row0, sizeof(row0), "TEMP: %2d.%d C", temp_int, temp_dec);
+        snprintf(row1, sizeof(row1), "HUMI: %2d.%d %%RH", humi_int, humi_dec);
     } else {
         char c1 = 'R';
         char c2 = 'R';
@@ -49,7 +61,7 @@ static void fsm_automatic_update_lcd(void) {
             c2 = 'Y';
         }
 
-        snprintf(row0, sizeof(row0), "AUTO %4.1fC %2d%%", temp, (int)(humi + 0.5f));
+        snprintf(row0, sizeof(row0), "AUTO %2d.%dC %2d%%", temp_int, temp_dec, (humi_x10 + 5) / 10);
         snprintf(row1, sizeof(row1), "L1:%c%02d   L2:%c%02d", c1, lane1_countdown, c2, lane2_countdown);
     }
 
